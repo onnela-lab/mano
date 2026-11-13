@@ -231,7 +231,7 @@ def backfill(
     data_streams: list[str] | None = None,          # List of data streams to backfill.
     lock: list[str] | None = None,                  # List of files to lock during backfill.
     passphrase: str | None = None,                  # Passphrase for encryption.
-    compressed: bool = False,                       # Compress downloaded data.
+    compressed: bool = False,                       # Keep saved files compressed (.zst).
     
     # Deprecated
     user_id: str | None = None,                     # DEPRECATED alias of participant_id.
@@ -288,8 +288,9 @@ def backfill(
     # Optional parameters
     #
     
-    :param compressed: A boolean to indicate whether to final downloaded data should be decompressed.
-        (The requests to the Beiwe Data Access API will still be for compressed data.)
+    :param compressed: When True the saved files stay compressed (.zst). When False (the default) they
+        are decompressed before saving. (The requests to the Beiwe Data Access API are always for
+        compressed data.)
     
     :param end_date: The date at which to stop backfilling data - defaults to None.
         Type and formatting expectations are the same as `start_date`, except this one is optional.

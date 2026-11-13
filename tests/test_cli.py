@@ -382,3 +382,10 @@ def test_mano_cli_dunder_name_guard_is_actually_unreachable_dead_code():
     finally:
         os.name = original_os_name
         importlib.reload(mano_cli)  # restore the module to its normal, working state
+
+
+# The compress help once said an existing .zst file raises an Error, but the code skips it unless
+# --overwrite is given. Pin the help to the real behavior.
+def test_cli_help_says_compress_skips_existing_zst_files():
+    assert "Mano will skip that file" in mano_cli.CLI_HELP_MESSAGE
+    assert "raise an Error" not in mano_cli.CLI_HELP_MESSAGE

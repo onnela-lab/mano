@@ -1598,6 +1598,15 @@ def test_save_deprecated_user_id_and_participant_id_raises(mocker: MockerFixture
         sync.save(object(), "PARTICIPANT_ID", "/tmp/out", user_id="USER_ID")
 
 
+# The deprecation message must point at a function that really exists, so users can follow it.
+def test_save_deprecation_message_names_existing_function():
+    from mano import file_management
+    from mano.messages import SYNC_SAVE_DEPRECATION_MSG
+    assert "save_archive" in SYNC_SAVE_DEPRECATION_MSG
+    assert "save_encrypted" not in SYNC_SAVE_DEPRECATION_MSG
+    assert callable(file_management.save_archive)
+
+
 #
 # normalize_url tests
 #

@@ -1,7 +1,8 @@
 import pytest, responses
 
-from mano import (AmbiguousStudyIDError, expand_study_id, fetch_accessible_studies,
-    fetch_users_in_study, studyid, StudyIDError, studyname, StudyNameError)
+from mano import (AmbiguousStudyIDError, expand_study_id, studyid, StudyIDError, studyname,
+    StudyNameError)
+from mano.beiwe_api import fetch_accessible_studies, fetch_users_in_study
 from mano.constants import APIError
 
 

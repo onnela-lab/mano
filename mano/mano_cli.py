@@ -76,7 +76,7 @@ Global Options - you can always provide these with any command:
     This will prompt you to continue, then use 4 threads to compress all Beiwe data files in
     the `./12345abcde/` folder and subfolders using compression level 10, and delete the
     original uncompressed files.  If it encounters a file that when compressed would overwrite
-    an existing .zst file, Mano will raise an Error and stop execution.
+    an existing .zst file, Mano will skip that file (unless `{OVERWRITE}` is provided).
 
 """  # retain final new line.
 
