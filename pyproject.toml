@@ -140,7 +140,7 @@ known_first_party = [  # Force these libraries to a special spot in import order
 packages = "mano"
 
 [[tool.mypy.overrides]]
-module = ["cryptease", "coloredlogs-ng"]
+module = ["cryptease", "coloredlogs"]
 ignore_missing_imports = true
 
 #
