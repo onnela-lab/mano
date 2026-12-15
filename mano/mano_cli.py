@@ -8,7 +8,8 @@ from mano.constants import BEIWE_EXTENSIONS_ANDED, GlobalSettings, InternalError
 from mano.file_management import (check_is_valid_beiwe_data_file, compress_to_zst_files,
     decompress_zst_files, validate_is_a_folder_or_valid_beiwe_data_file,
     validate_is_a_folder_or_zst_file)
-from mano.messages import BAD_MULTITHREADING_ERROR, TOO_MANY_MULTITHREAD_ARGS
+from mano.messages import (BAD_MULTITHREADING_ERROR, NO_COMMAND_ERROR, TOO_MANY_MULTITHREAD_ARGS,
+    UNKNOWN_COMMAND_ERROR)
 
 
 log.setLevel(logging.DEBUG)
@@ -75,7 +76,7 @@ Global Options - you can always provide these with any command:
     This will prompt you to continue, then use 4 threads to compress all Beiwe data files in
     the `./12345abcde/` folder and subfolders using compression level 10, and delete the
     original uncompressed files.  If it encounters a file that when compressed would overwrite
-    an existing .zst file, Mano will raise an Error and stop execution.
+    an existing .zst file, Mano will skip that file (unless `{OVERWRITE}` is provided).
 
 """  # retain final new line.
 
@@ -100,6 +101,11 @@ def main():
         args.remove("-y") if "-y" in args else args.remove("--yes")
     
     extract_multithread_args(args)  # removes all --mt# args from args
+    
+    # no command left after removing the global flags (e.g. `mano -y`)
+    if not args:
+        log.error(NO_COMMAND_ERROR)
+        exit(1)
     the_command = args.pop(0)
     
     # dispatch to the appropriate command
@@ -108,14 +114,12 @@ def main():
     elif the_command == COMPRESS:
         compress(args)
     else:
-        log.error(f"unknown command: `{args}`")
+        log.error(UNKNOWN_COMMAND_ERROR(the_command))
         exit(1)
     
     exit(0)
 
 
-# todo - some message indicating the number of threads being used
-# todo: build tests
 def extract_multithread_args(args: list[str]):
     indices = [i for i, arg in enumerate(args) if arg.startswith(MULTITHREAD_PREFIX)]
     indices.sort(reverse=True)  # reverse so we can remove items safely
@@ -219,7 +223,6 @@ def decompress(args: list[str]):
         decompress_zst_files(target_path, delete_zsts=delete_zst, overwrite=overwrite)
     except Exception:
         # simple statement of what failed, details should be printed in the called functions.
-        # TODO: improve logging of exceptions
         log.error("An error occurred while decompressing .zst files.")
         exit(2)
 
@@ -280,7 +283,6 @@ def compress(args: list[str]):
         )
     except Exception:
         # simple statement of what failed, details should be printed in the called functions.
-        # TODO: improve logging of exceptions
         log.error("An error occurred while compressing zstd files.")
         exit(2)
 

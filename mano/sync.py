@@ -35,10 +35,6 @@ from mano.constants import APIError, DownloadError, ParseError, SaveError, Write
 # very verbose type hint(s)
 RequestPayload = dict[str, str | list[str] | dict[str, str]]
 
-# todo: how exactly does the registry parameter work on the download function.
-#TODO: implement registry file generation and other management tools.
-#TODO: Aggressively hook in the registry? Aggressively regenerate the registry? Always regenerate it?
-
 
 def download(
     keyring: dict[str, str],                   # Your loaded credentials (see documentation).
@@ -215,8 +211,6 @@ def download(
         keyring, study_id, compressed, data_streams, registry, time_start, time_end, participant_ids
     )
 
-# todo: this needs to validate the output directory
-# todo: does backfill actually stop at the provided end date? I think it does batch+20
 
 def backfill(
     # Required parameters:
@@ -231,7 +225,7 @@ def backfill(
     data_streams: list[str] | None = None,          # List of data streams to backfill.
     lock: list[str] | None = None,                  # List of files to lock during backfill.
     passphrase: str | None = None,                  # Passphrase for encryption.
-    compressed: bool = False,                       # Compress downloaded data.
+    compressed: bool = False,                       # Keep saved files compressed (.zst).
     
     # Deprecated
     user_id: str | None = None,                     # DEPRECATED alias of participant_id.
@@ -288,8 +282,9 @@ def backfill(
     # Optional parameters
     #
     
-    :param compressed: A boolean to indicate whether to final downloaded data should be decompressed.
-        (The requests to the Beiwe Data Access API will still be for compressed data.)
+    :param compressed: When True the saved files stay compressed (.zst). When False (the default) they
+        are decompressed before saving. (The requests to the Beiwe Data Access API are always for
+        compressed data.)
     
     :param end_date: The date at which to stop backfilling data - defaults to None.
         Type and formatting expectations are the same as `start_date`, except this one is optional.
@@ -519,11 +514,10 @@ def _do_download(url: str, payload: RequestPayload) -> zipfile.ZipFile:
         log.info(DOWNLOAD_TIMING_MSG(MB, t_start, t_end))
         break
     
-    # load response content into a zipfile object
+    # load response content into a zipfile object, or stop and save likely partial download.
     try:
         return zipfile.ZipFile(content)
     except zipfile.BadZipfile as e:
-        # TODO: stick in a helper
         with NamedTemporaryFile(dir='.', prefix='beiwe', suffix='.zip', delete=False) as fo:
             content.seek(0)
             fo.write(content.read())

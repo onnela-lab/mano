@@ -188,8 +188,6 @@ BACKEND_ZSTD_PARAMS: dict[int, int] = {
 #
 # We provide a tool that de/compresses/deletes files, JSON and MP4 files are likely to exist on
 # users' devices, so we need to at the very least default to skipping them.
-#TODO: add more protections and "intelligence" to determine if a file is a beiwe data file.
-#TODO: how could we handle locked files? they would need to be decrypted-compress-encrypted
 BEIWE_FILE_EXTENSIONS = [
     '.csv',  # micro-optimization to have this at thetop
     '.wav',
@@ -258,7 +256,7 @@ Config = os.path.join(os.path.dirname(__file__), 'config.json')  # historical va
 with open(Config, 'rb') as fo:
     Config = json.load(fo)
 
-# TODO: source this locale from the system?
+# TODO: source this locale from the system? this is very old and weird.
 LOCALE = str(Config['locale'])  # historical variable name, cannot/do not change
 locale.setlocale(locale.LC_ALL, LOCALE)
 

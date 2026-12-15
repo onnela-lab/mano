@@ -207,7 +207,7 @@ classifiers = [
 
 dependencies = [  # this is underneath [project] but is about the build / dependencies systems
     "backports.zstd; python_version < '3.14'",
-    "coloredlogs",
+    "coloredlogs-ng",
     "colorama",
     "cryptease",
     "lxml",

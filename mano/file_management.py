@@ -17,8 +17,8 @@ from cryptease import decrypt_to_stream, encrypt, kdf as key_derivation_function
 from mano.constants import (BACKEND_ZSTD_PARAMS, BEIWE_FILE_EXTENSIONS, EncryptionKeyUnavailable,
     GlobalSettings, InvalidPathFormat, log, ParseError, SaveError, WriteError, zstd)
 from mano.messages import (CANNOT_ENCRYPT_MSG, CANNOT_HASH_MSG, DATA_STREAM_FOLDER_MSG,
-    DATA_STREAM_NOT_PARTICIPANT_MSG, DATA_STREAM_REGISTRY_MSG, NO_VALID_FILES_MSG,
-    PARSE_ERROR_NO_MATCH_MSG, PARSE_ERROR_TOO_MANY_MATCHES_MSG)
+    DATA_STREAM_NOT_PARTICIPANT_MSG, DATA_STREAM_REGISTRY_MSG, DECOMPRESS_NOT_ZST_WARNING,
+    NO_VALID_FILES_MSG, PARSE_ERROR_NO_MATCH_MSG, PARSE_ERROR_TOO_MANY_MATCHES_MSG)
 
 
 def make_directories(path: str):
@@ -41,7 +41,7 @@ def atomic_write(filename: str, content: bytes, overwrite: bool = True, permissi
     with NamedTemporaryFile(dir=folder_name, prefix='.', delete=False) as tmp:
         tmp.write(content)
     
-    # TODO: the value of mimicking the cyptease.encrypt permissions is questionable.
+    # the value of mimicking the cyptease.encrypt permissions is questionable...
     chmod(tmp.name, permissions)
     # on wandows rename will fail if target exists with a FileExistsError if we use os.rename
     replace_file(tmp.name, filename)
@@ -342,8 +342,6 @@ def check_is_valid_beiwe_data_file(path: str) -> bool:
 # File Encryption
 #
 
-#TODO: actually review what this does and confirm this rename is correct
-#TODO: document this
 def save_archive(
     archive: ZipFile,
     participant_id: str,
@@ -354,9 +352,16 @@ def save_archive(
     hash_lookup: dict[str, bytes] | None = None,
 ) -> int:
     """
-    The order of operations here is important to ensure the ability to reach a state of consistency:
-        1. Save the file
-        2. Update the local registry
+    Safe handler the inner decompression of the Beiwe zip files, which may contain raw data or
+    compressed .zst files.
+    
+    The lock parameter is a list of data streams, if provided, those data streams will be encrypted.
+    
+    decompress_zst decompresses .zst files to their original format, by default we leave them
+    compressed.
+    
+    hash_lookup is not intended for manual use, it is used to avoid decompressing and re-encrypting
+    etc. files that have already been downloaded.
     """
     
     if archive is None or not isinstance(archive, ZipFile):
@@ -415,14 +420,14 @@ def process_one_archive_file(
     # tracking if we decompressed for hash checking (start false only if it is a zst file)
     
     binary_data: bytes = archive.read(filename_in_zip)
-    if decompress_zst:
-        if not filename_in_zip.endswith('.zst'):
-            f"decompress_zst set to True but file is not .zst: `{filename_in_zip}`"
+    was_decompressed = False
+    if decompress_zst and not filename_in_zip.endswith('.zst'):
+        # only .zst files can be decompressed, keep the bytes and the name exactly as they are
+        log.warning(DECOMPRESS_NOT_ZST_WARNING(filename_in_zip))
+    elif decompress_zst:
         binary_data = zstd.decompress(binary_data)
-        output_name = output_name.replace(".zst", "")  # works even on uncompressed ~mp4s
+        output_name = output_name.replace(".zst", "")  # do not care about multiple .zst's
         was_decompressed = True
-    else:
-        was_decompressed = False
     
     # bare_path, zst_path, lock_path, lock_zst_path = get_possible_real_paths(filename_in_zip)
     
@@ -488,7 +493,7 @@ def determine_data_stream_from_internal_zip_filepath(file_path: str, participant
 #
 
 
-# TODO: build a higher level function with a name like consolidate that handles cleaning up
+# TODO: build a higher level function with a name like "consolidate" that handles cleaning up
 #   messy folders with mixes of files.
 def parse_duplicate_files(
     folder_path: str,
@@ -546,7 +551,6 @@ def _threadable_hash_and_path(
     )
 
 
-# todo: make this handle locked files.
 def generate_registry_info(
     folder_path: str, study_id: str, participant_id: str, passphrase: str | None = None
 ) -> tuple[dict[str, str], dict[str, bytes]]:
@@ -782,6 +786,3 @@ def easy_threaded_iterate[T](  # T = return type of func; list of them come back
         pool.close()
         pool.join()
         pool.terminate()
-
-
-# todo: add test that we decompress (don't decompress??) .mp4 files correctly
