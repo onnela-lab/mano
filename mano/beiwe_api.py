@@ -144,7 +144,7 @@ def fetch_participant_table_data_csv(keyring: dict[str, str], study_id: str, fil
     """
     params = {"study_id": study_id, "data_format": "csv"}
     resp = _api_post(keyring, "/get-participant-table-data/v1", params)
-
+    
     if directory:=dirname(file_path):
         make_directories(directory)
     
@@ -194,7 +194,7 @@ def fetch_participant_notification_history(keyring: dict[str, str], participant_
 
     :param keyring: Keyring dictionary
     :param participant_id: Participant ID
-    :returns: List of notification history dictionaries
+    :returns: Dictionary of notification history dictionaries
     """
     params = {"participant_id": participant_id}
     # this one isn't a list, its a dictionary

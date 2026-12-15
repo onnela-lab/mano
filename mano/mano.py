@@ -11,11 +11,18 @@ from mano.constants import (ACCESS_KEY, AmbiguousStudyIDError, APIError, BEIWE_A
     IntervalError, KeyringError, LOCALE, logger as log, LoginError, NRG_KEYRING_PASS, PASSWORD,
     ScrapeError, SECRET_KEY, StudyIDError, StudyNameError, StudySettingsError, TIME_FORMAT, URL,
     USERNAME)
+from mano.messages import LEGACY_CREDENTIALS_WARNING_MSG
 
 
-# TODO: remove username and password from the keyring, display a deprecation warning if they are present
-ENV_KEYS = [BEIWE_URL, BEIWE_USERNAME, BEIWE_PASSWORD, BEIWE_ACCESS_KEY, BEIWE_SECRET_KEY]
-KEYRING_KEYS = [USERNAME, PASSWORD, URL, ACCESS_KEY, SECRET_KEY]
+# Credentials that are required. Username and password are no longer required, see
+# LEGACY_ENV_KEYS and LEGACY_KEYRING_KEYS.
+ENV_KEYS = [BEIWE_URL, BEIWE_ACCESS_KEY, BEIWE_SECRET_KEY]
+KEYRING_KEYS = [URL, ACCESS_KEY, SECRET_KEY]
+
+# Unsafe legacy credentials. Never required, but if present we still pass them through (the
+# deprecated login() uses them) and warn the user that they should be removed.
+LEGACY_ENV_KEYS = [BEIWE_USERNAME, BEIWE_PASSWORD]
+LEGACY_KEYRING_KEYS = [USERNAME, PASSWORD]
 
 # fetch_accessible_studies, fetch_interventions, fetch_participant_table_data,
 # fetch_participant_table_data_csv, fetch_study_settings, fetch_study_device_settings,
@@ -67,7 +74,12 @@ def load_keyring(
         msg = f"could not decrypt file `{keyring_file}` (wrong passphrase, perhaps?)"
         log.error(msg)
         raise KeyringError(msg) from e
-    return js[deployment]
+    deployment_keyring: dict[str, str] = js[deployment]
+
+    # username and password are never required, warn (once) if the keyring still has them
+    if any(k in deployment_keyring for k in LEGACY_KEYRING_KEYS):
+        log.warning(LEGACY_CREDENTIALS_WARNING_MSG)
+    return deployment_keyring
 
 
 def keyring_from_env() -> dict[str, str]:
@@ -78,8 +90,6 @@ def keyring_from_env() -> dict[str, str]:
     keyring = dict[str, str]()
     try:
         keyring[URL] = os.environ[BEIWE_URL]
-        keyring[USERNAME] = os.environ[BEIWE_USERNAME]  # TODO: need to finish removing this...
-        keyring[PASSWORD] = os.environ[BEIWE_PASSWORD]
         keyring[ACCESS_KEY] = os.environ[BEIWE_ACCESS_KEY]
         keyring["SECRET_KEY"] = os.environ[BEIWE_SECRET_KEY]
     except KeyError:
@@ -87,6 +97,14 @@ def keyring_from_env() -> dict[str, str]:
         for k in missing_keys:
             log.error(f"environment variable `{k}` is not set")
         raise KeyringError(f"environment variable(s) not found: {', '.join(missing_keys)}") from None
+
+    # username and password are optional legacy values. Pass them through if set, and warn once.
+    if BEIWE_USERNAME in os.environ:
+        keyring[USERNAME] = os.environ[BEIWE_USERNAME]
+    if BEIWE_PASSWORD in os.environ:
+        keyring[PASSWORD] = os.environ[BEIWE_PASSWORD]
+    if any(k in os.environ for k in LEGACY_ENV_KEYS):
+        log.warning(LEGACY_CREDENTIALS_WARNING_MSG)
 
     # strings
     empty_keys = [k for k in KEYRING_KEYS if k in keyring and not keyring[k]]

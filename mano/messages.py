@@ -244,8 +244,12 @@ PICK_USER_PARTICIPANT_SINGLE_MSG = \
     "`user_id` is a deprecated alias of `participant_id`, you cannot provide both."
 
 SYNC_SAVE_DEPRECATION_MSG = \
-    "[mano.sync].save() is a deprecated alias of [mano.file_management].save_encrypted() and " \
-    "will be removed in a future release, use mano.file_management.save_encrypted"
+    "[mano.sync].save() is a deprecated alias of [mano.file_management].save_archive() and " \
+    "will be removed in a future release, use mano.file_management.save_archive"
+
+LEGACY_CREDENTIALS_WARNING_MSG = \
+    "Found BEIWE_USERNAME or BEIWE_PASSWORD in keyring. This is an unsafe legacy detail and " \
+    "should be removed from your keyring. Mano no longer requires these credentials."
 
 DOWNLOAD_COMMA_IN_PARTICIPANTS_WARNING = \
     "`participant_ids` was provided as a comma-separated string. This usage has been deprecated."

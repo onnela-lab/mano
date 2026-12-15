@@ -499,6 +499,62 @@ for row in fetch_participant_table_data(keyring, study_id):
 fetch_participant_table_data_csv(keyring, study_id, "./participants.csv")
 ```
 
+## Access Your Participant Info
+
+The Beiwe server stores metrics about study participants. These functions take a participant ID in
+place of a study ID.  Participant IDs are unique, no change to the auth. (These mostly explain
+themselves.)
+
+```python
+from mano.beiwe_api import (fetch_participant_version_history, fetch_participant_heartbeat_history,
+    fetch_participant_upload_history, fetch_participant_notification_history)
+
+participant_id = "your_participant_id_string"
+
+# Every app and OS version combination the participant went through, critical for debugging.
+for version in fetch_participant_version_history(keyring, participant_id):
+    print(version["created_on"], version["app_version_name"], version["os_version"])
+
+# The heartbeat - the app's regular check-in with the server, solid datapoint of when the app was 
+# online.
+for heartbeat in fetch_participant_heartbeat_history(keyring, participant_id):
+    print(heartbeat["timestamp"])
+
+# Every file the app has uploaded, with its size in bytes, a useful metadata stream to track data
+# collection.
+for upload in fetch_participant_upload_history(keyring, participant_id):
+    print(upload["timestamp"], upload["file_name"], upload["file_size"])
+
+# Every survey notification sent to the participant. A dictionary, each key is a survey ID, each
+# value is the list of notifications for that survey.
+notifications = fetch_participant_notification_history(keyring, participant_id)
+for survey_id, survey_notifications in notifications.items():
+    for notification in survey_notifications:
+        print(survey_id, notification["scheduled_time"], notification["confirmed_received"])
+```
+
+## Access Special Forest "Sycamore" Analysis Output
+
+If your study runs [Forest](https://github.com/onnela-lab/forest) analyses on the server then you
+can download the output of the most recent Sycamore analysis run. The server sends a zip file, so
+this function returns the raw bytes of that zip file. It raises an `APIError` (404) when the study
+has no Forest tasks or the output is missing.
+
+```python
+import io, zipfile
+from mano.beiwe_api import fetch_sycamore_analysis_output
+
+zip_bytes = fetch_sycamore_analysis_output(keyring, study_id)
+
+# write the zip file straight to disk...
+with open("./sycamore_output.zip", "wb") as f:
+    f.write(zip_bytes)
+
+# ...or open it in memory and list the files inside
+with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zipped:
+    print(zipped.namelist())
+```
+
 
 
 <!-- break -->
@@ -859,7 +915,9 @@ _(Note that these analysis fields are technically subject to change as the Fores
 ```python
 from mano.beiwe_api import fetch_summary_statistics
 
-# Get daily summary statistics, optionally filtered by date range and/or field list
+# Get daily summary statistics, optionally filtered by date range (YYYY-MM-DD strings), by
+# participant_id="...", and/or by fields, which is a comma-separated string such as
+# fields="date,participant_id,gps_bytes"
 for day in fetch_summary_statistics(
     keyring, study_id, start_date="2024-01-01", end_date="2024-01-31"
 ):
