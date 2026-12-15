@@ -342,8 +342,6 @@ def check_is_valid_beiwe_data_file(path: str) -> bool:
 # File Encryption
 #
 
-#TODO: actually review what this does and confirm this rename is correct
-#TODO: document this
 def save_archive(
     archive: ZipFile,
     participant_id: str,
@@ -354,9 +352,16 @@ def save_archive(
     hash_lookup: dict[str, bytes] | None = None,
 ) -> int:
     """
-    The order of operations here is important to ensure the ability to reach a state of consistency:
-        1. Save the file
-        2. Update the local registry
+    Safe handler the inner decompression of the Beiwe zip files, which may contain raw data or
+    compressed .zst files.
+    
+    The lock parameter is a list of data streams, if provided, those data streams will be encrypted.
+    
+    decompress_zst decompresses .zst files to their original format, by default we leave them
+    compressed.
+    
+    hash_lookup is not intended for manual use, it is used to avoid decompressing and re-encrypting
+    etc. files that have already been downloaded.
     """
     
     if archive is None or not isinstance(archive, ZipFile):
@@ -421,7 +426,7 @@ def process_one_archive_file(
         log.warning(DECOMPRESS_NOT_ZST_WARNING(filename_in_zip))
     elif decompress_zst:
         binary_data = zstd.decompress(binary_data)
-        output_name = output_name.replace(".zst", "")
+        output_name = output_name.replace(".zst", "")  # do not care about multiple .zst's
         was_decompressed = True
     
     # bare_path, zst_path, lock_path, lock_zst_path = get_possible_real_paths(filename_in_zip)
@@ -488,7 +493,7 @@ def determine_data_stream_from_internal_zip_filepath(file_path: str, participant
 #
 
 
-# TODO: build a higher level function with a name like consolidate that handles cleaning up
+# TODO: build a higher level function with a name like "consolidate" that handles cleaning up
 #   messy folders with mixes of files.
 def parse_duplicate_files(
     folder_path: str,
@@ -546,7 +551,6 @@ def _threadable_hash_and_path(
     )
 
 
-# todo: make this handle locked files.
 def generate_registry_info(
     folder_path: str, study_id: str, participant_id: str, passphrase: str | None = None
 ) -> tuple[dict[str, str], dict[str, bytes]]:
@@ -782,6 +786,3 @@ def easy_threaded_iterate[T](  # T = return type of func; list of them come back
         pool.close()
         pool.join()
         pool.terminate()
-
-
-# todo: add test that we decompress (don't decompress??) .mp4 files correctly

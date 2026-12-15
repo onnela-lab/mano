@@ -254,35 +254,43 @@ LEGACY_CREDENTIALS_WARNING_MSG = \
 DOWNLOAD_COMMA_IN_PARTICIPANTS_WARNING = \
     "`participant_ids` was provided as a comma-separated string. This usage has been deprecated."
 
-# TODO: finish documenting all the error codes for the data access API
-
 """
 ~Error Code Guide~
 
-400 codes mean something about the request was malformed.
+Status codes the Beiwe data access API returns, grouped by code.
 
-404 codes mean something provided could not be found.
+Checked against the Beiwe backend source. All endpoints take an access key and secret key. Endpoints
+that take a `study_id` also check the study; the participant history endpoints check the
+participant's study instead.
 
-404 codes include:
-- The provided study ID does not exist.
-- A provided participant ID was not found.
-- A provided data stream was not valid.
+HTTP 400 - something about the request was malformed:
+- The access key or secret key was missing or empty, or invalid base64, or malformed `study_id`
+- No study id provided
+- `/get-participant-table-data/v1`: `data_format` was missing or not one of json, json_table, csv.
+- `/get-summary-statistics/v1`: a query filter failed validation (the response body lists errors).
+- `/get-participant-*-history/v1` (upload, heartbeat, version, device status, notification):
+  `participant_id` was missing or empty.
+- `/get-data/v1` and `/get-data/v2`: `participant_ids` could not be parsed as a list.
+- `/get-data/v1` and `/get-data/v2`: `time_start` or `time_end` was not in the expected format.
+- `/get-data/v1` and `/get-data/v2`: the `registry` was not valid JSON, or not a JSON dictionary.
 
-400 codes:
-- The user identified in by the API credentials is not authorized on the the study ID that was provided.
-- A credential value provided was invalid (as in they are malformed, not just incorrect).
-- A credential value was missing entirely.
-- A study ID is malformed.
-- The study ID was not provided.
+HTTP 403 - the credentials were understood but do not allow this (forbidden):
+- The access key does not exist, or is inactive.
+- It needs to be the correct pairing.
+- The researcher is not authorized on the target study or participant's study.
 
-403:
-- the study id provided was not found
-- the study id provided was not one the user is authorized on
-
+HTTP 404 - something provided could not be found:
+- No such study exists.
+- A or The participant ID was not found.
+- `/get-data/v1` and `/get-data/v2`: invalid data stream name.
+- `/get-sycamore-analysis-output/v1`: the study has no forest tasks yet, or the output file could
+  not be accessed.
+- A server too old to have the endpoint
 """
+
 def API_400_ERROR(status: int, url: str):
-    return f"Bad request (400) to `{url}` - check your access_key, \
-    secret_key are correct and not expired, check your study _id is valid and without typo"
+    return f"Bad request (400) to `{url}` - check your access_key, " \
+        + "secret_key are correct and not expired, check your study _id is valid and correct"
 
 def API_404_ERROR(status: int, url:str, study_id:str | None=None, participation_id:str | None=None):
     if study_id is not None:
@@ -294,4 +302,4 @@ def API_404_ERROR(status: int, url:str, study_id:str | None=None, participation_
 
 def API_403_ERROR(status: int, url: str, study_id:str | None=None):
     if study_id is not None:
-        return f"Not Found (403) to `{url}` - study `{study_id}` may not exist or you do not have authorization for it"
+        return f"Forbidden (403) to `{url}` - study `{study_id}` may not exist or you do not have authorization for it"

@@ -135,7 +135,7 @@ def test_validate_datetime_with_timezone_timeshifts():
 
 # Offsets written inside date strings must be converted to UTC the same way as datetime objects.
 def test_validate_datetime_string_with_timezone_timeshifts():
-    dt_from_str = "2023-01-01T05:00:00+05:00"  # UTC-5
+    dt_from_str = "2023-01-01T05:00:00+05:00"  # UTC+5
     dt_expected = datetime(2023, 1, 1, 0, 0, 0, tzinfo=UTC)  # shifted to UTC
     dt_should_be_utc_0_0_0 = validate_datetime(dt_from_str, "_")
     assert dt_should_be_utc_0_0_0 == dt_expected

@@ -120,8 +120,6 @@ def main():
     exit(0)
 
 
-# todo - some message indicating the number of threads being used
-# todo: build tests
 def extract_multithread_args(args: list[str]):
     indices = [i for i, arg in enumerate(args) if arg.startswith(MULTITHREAD_PREFIX)]
     indices.sort(reverse=True)  # reverse so we can remove items safely
@@ -225,7 +223,6 @@ def decompress(args: list[str]):
         decompress_zst_files(target_path, delete_zsts=delete_zst, overwrite=overwrite)
     except Exception:
         # simple statement of what failed, details should be printed in the called functions.
-        # TODO: improve logging of exceptions
         log.error("An error occurred while decompressing .zst files.")
         exit(2)
 
@@ -286,7 +283,6 @@ def compress(args: list[str]):
         )
     except Exception:
         # simple statement of what failed, details should be printed in the called functions.
-        # TODO: improve logging of exceptions
         log.error("An error occurred while compressing zstd files.")
         exit(2)
 
