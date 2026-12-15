@@ -41,7 +41,7 @@ def atomic_write(filename: str, content: bytes, overwrite: bool = True, permissi
     with NamedTemporaryFile(dir=folder_name, prefix='.', delete=False) as tmp:
         tmp.write(content)
     
-    # TODO: the value of mimicking the cyptease.encrypt permissions is questionable.
+    # the value of mimicking the cyptease.encrypt permissions is questionable...
     chmod(tmp.name, permissions)
     # on wandows rename will fail if target exists with a FileExistsError if we use os.rename
     replace_file(tmp.name, filename)

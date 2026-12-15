@@ -31,14 +31,15 @@ under the open source BSD-3-Clause license.
 > https://github.com/onnela-lab/mano/issues/39)**
 
 
-### Under Development
-- Backfill has been substantially expanded
-- automatic calculation of current file hashes
-- improved error messaging and logging
-- A collection of CLI tools for common tasks
-- Data compression support and tooling
-- Removal of the need for site passwords
-
+### Recent Features
+- Backfill has been substantially expanded and enhanced.
+  - Much faster, much more efficient, bypasses downloads of almost all data you already have.
+  - Automatic calculation file hashes, no more tracking files.
+  - Server side updated to fix obscure compatibility issues.
+- Totally rewrote almost every error messages to make useful.
+- Mano now supports and makes good use of Thei Beiwe Platform's Data compression support!
+- A collection of CLI tools for specific tedious file management tasks.
+- Removal of the need for site passwords, the app now warns you if you do this.
 
 
 <!-- break -->
