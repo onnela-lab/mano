@@ -140,7 +140,7 @@ known_first_party = [  # Force these libraries to a special spot in import order
 packages = "mano"
 
 [[tool.mypy.overrides]]
-module = ["cryptease", "coloredlogs"]
+module = ["cryptease", "coloredlogs-ng"]
 ignore_missing_imports = true
 
 #
@@ -207,7 +207,7 @@ classifiers = [
 
 dependencies = [  # this is underneath [project] but is about the build / dependencies systems
     "backports.zstd; python_version < '3.14'",
-    "coloredlogs",
+    "coloredlogs-ng",
     "colorama",
     "cryptease",
     "lxml",
